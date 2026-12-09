@@ -6,6 +6,8 @@ import cors from 'cors';
 import connectDB from './config/db.js';
 import jobsRouter from './routes/jobs.js';
 import candidatesRouter from './routes/candidates.js';
+import policyRouter from './routes/policy.js';
+import chatRouter from './routes/chat.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -24,6 +26,8 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/jobs', jobsRouter);
 app.use('/api/candidates', candidatesRouter);
+app.use('/api/policy', policyRouter);
+app.use('/api/chat', chatRouter);
 
 const startServer = async () => {
   await connectDB();
