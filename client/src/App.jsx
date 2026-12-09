@@ -27,10 +27,14 @@ export default function App() {
 
   const refreshCandidates = useCallback(async () => {
     try {
-      const { data } = await apiClient.get('/candidates');
-      setCandidates(data);
+      const [jobsRes, candidatesRes] = await Promise.all([
+        apiClient.get('/jobs'),
+        apiClient.get('/candidates'),
+      ]);
+      setJobs(jobsRes.data);
+      setCandidates(candidatesRes.data);
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to refresh candidates.');
+      setError(err.response?.data?.error || 'Failed to refresh pipeline.');
     }
   }, []);
 
@@ -75,6 +79,26 @@ export default function App() {
     } catch (err) {
       setError(
         err.response?.data?.error || 'Failed to update candidate stage.'
+      );
+    } finally {
+      setMovingCandidateId(null);
+    }
+  };
+
+  const handleJobChange = async (candidateId, newJobId) => {
+    setMovingCandidateId(candidateId);
+    setError('');
+    try {
+      const { data: updatedCandidate } = await apiClient.patch(
+        `/candidates/${candidateId}`,
+        { jobId: newJobId }
+      );
+      setCandidates((prev) =>
+        prev.map((c) => (c._id === candidateId ? updatedCandidate : c))
+      );
+    } catch (err) {
+      setError(
+        err.response?.data?.error || 'Failed to update candidate role.'
       );
     } finally {
       setMovingCandidateId(null);
@@ -147,8 +171,10 @@ export default function App() {
           ) : (
             <PipelineBoard
               candidates={filteredCandidates}
+              jobs={jobs}
               role={role}
               onStageChange={handleStageChange}
+              onJobChange={handleJobChange}
               onSelectCandidate={setSelectedCandidate}
               movingCandidateId={movingCandidateId}
             />

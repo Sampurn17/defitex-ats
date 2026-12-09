@@ -1,6 +1,7 @@
 import express from 'express';
 import multer from 'multer';
 import Candidate from '../models/Candidate.js';
+import Job from '../models/Job.js';
 import { blockViewerWrites } from '../middleware/roleGuard.js';
 import { parseAndCleanCandidateCsv } from '../utils/csvCleaner.js';
 
@@ -57,12 +58,34 @@ router.post('/import-csv', blockViewerWrites, upload.single('file'), async (req,
     let updated = 0;
     let skipped = parseSkipped;
 
+    const existingJobs = await Job.find().lean();
+    const jobMap = new Map(
+      existingJobs.map((j) => [j.title.trim().toLowerCase(), j._id])
+    );
+
     for (const row of validRows) {
-      const { rowNum, ...rowData } = row;
+      const { rowNum, jobTitle, ...rowData } = row;
       try {
         const updatePayload = { ...rowData };
         if (req.body?.jobId) {
           updatePayload.jobId = req.body.jobId;
+        } else if (jobTitle) {
+          const key = jobTitle.trim().toLowerCase();
+          let matchedJobId = jobMap.get(key);
+          if (!matchedJobId) {
+            const createdJob = await Job.create({
+              title: jobTitle,
+              department: 'General',
+              location: 'Remote',
+              status: 'Open',
+            });
+            matchedJobId = createdJob._id;
+            jobMap.set(key, matchedJobId);
+            cleaningLog.push(
+              `Row ${rowNum} (${rowData.email}): auto-created job "${createdJob.title}".`
+            );
+          }
+          updatePayload.jobId = matchedJobId;
         }
 
         const result = await Candidate.findOneAndUpdate(

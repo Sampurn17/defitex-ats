@@ -143,6 +143,7 @@ export const parseAndCleanCandidateCsv = (buffer) => {
     const rawName = getField(rawRow, ['name', 'fullname', 'candidatename', 'candidate']);
     const rawEmail = getField(rawRow, ['email', 'emailaddress', 'mail']);
     const rawPhone = getField(rawRow, ['phone', 'phonenumber', 'mobile', 'contact']);
+    const rawJobTitle = getField(rawRow, ['jobtitle', 'job', 'role', 'position', 'roleapplied']);
     const rawStage = getField(rawRow, ['stage', 'status', 'hiringstage', 'pipeline']);
     const rawNotice = getField(rawRow, ['noticeperioddays', 'noticeperiod', 'notice', 'availability']);
     const rawSkills = getField(rawRow, ['skills', 'skillset', 'tags', 'techstack']);
@@ -197,6 +198,7 @@ export const parseAndCleanCandidateCsv = (buffer) => {
       name,
       email,
       phone: collapseSpaces(rawPhone),
+      jobTitle: normalizeName(rawJobTitle),
       stage,
       noticePeriodDays,
       skills: parseSkills(rawSkills),
