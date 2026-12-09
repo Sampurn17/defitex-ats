@@ -7,6 +7,7 @@ import AddJobModal from './components/modals/AddJobModal';
 import AddCandidateModal from './components/modals/AddCandidateModal';
 import ImportCsvModal from './components/modals/ImportCsvModal';
 import PolicyDocModal from './components/modals/PolicyDocModal';
+import CopilotDrawer from './components/CopilotDrawer';
 
 export default function App() {
   const [role, setRole] = useState(() => getUserRole());
@@ -115,36 +116,40 @@ export default function App() {
         onPolicyDoc={() => setActiveModal('policy')}
       />
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-        {error && (
-          <div className="mb-4 rounded-lg border border-blue-800 bg-[#0c1322] px-4 py-3 text-xs font-medium text-blue-200">
-            {error}
-          </div>
-        )}
+      <div className="flex flex-col lg:flex-row">
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6">
+          {error && (
+            <div className="mb-4 rounded-lg border border-blue-800 bg-[#0c1322] px-4 py-3 text-xs font-medium text-blue-200">
+              {error}
+            </div>
+          )}
 
-        <JobTabs
-          jobs={jobs}
-          selectedJobId={selectedJobId}
-          onSelectJob={setSelectedJobId}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          totalCount={candidates.length}
-          jobCounts={jobCounts}
-        />
-
-        {loading ? (
-          <div className="rounded-xl border border-blue-950 bg-[#070b14] p-10 text-center text-sm text-slate-400">
-            Loading pipeline...
-          </div>
-        ) : (
-          <PipelineBoard
-            candidates={filteredCandidates}
-            role={role}
-            onStageChange={handleStageChange}
-            movingCandidateId={movingCandidateId}
+          <JobTabs
+            jobs={jobs}
+            selectedJobId={selectedJobId}
+            onSelectJob={setSelectedJobId}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            totalCount={candidates.length}
+            jobCounts={jobCounts}
           />
-        )}
-      </main>
+
+          {loading ? (
+            <div className="rounded-xl border border-blue-950 bg-[#070b14] p-10 text-center text-sm text-slate-400">
+              Loading pipeline...
+            </div>
+          ) : (
+            <PipelineBoard
+              candidates={filteredCandidates}
+              role={role}
+              onStageChange={handleStageChange}
+              movingCandidateId={movingCandidateId}
+            />
+          )}
+        </main>
+
+        <CopilotDrawer role={role} onActionExecuted={refreshCandidates} />
+      </div>
 
       <AddJobModal
         isOpen={activeModal === 'job'}

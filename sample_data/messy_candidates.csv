@@ -1,0 +1,9 @@
+Name , Email Address , Phone , Stage , Notice Period , Skills , Notes
+"  aLIcE   mORGaN  ","  ALICE.MORGAN@GMAIL.COM "," 555-0141 ","phone screen","immediate","React, TypeScript; Node.js","Strong frontend portfolio"
+"  marcus   CHEN ","Marcus.Chen@outlook.com","555-0142","tech round","15 days","Python | FastAPI | PostgreSQL","Great backend system design"
+"PRIYA   NAIR","priya.nair@yahoo.com","555-0143","new","2 weeks","MongoDB, Express, React","Open to remote"
+"  david   o'connor ","DAVID.OCONNOR@GMAIL.COM","555-0144","hired","1 month","Go, Kubernetes, Docker","Offer accepted for platform team"
+"Broken Row Candidate","","555-0145","applied","15 days","Java, Spring Boot","Missing email should be skipped"
+"elena   RODRIGUEZ","elena.rodriguez@proton.me","555-0146","final round","45 days","Figma, Tailwind CSS, React","Senior product designer"
+"  samir   PATEL ","samir.patel@gmail.com","555-0147","declined","immediate","AWS, Terraform","Withdrew due to location"
+"Alice Morgan","alice.morgan@gmail.com","555-0141","interview","immediate","React, TypeScript, Node.js","Fast-tracked per <=15 day notice policy"
