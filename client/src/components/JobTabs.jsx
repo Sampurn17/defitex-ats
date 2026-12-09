@@ -1,14 +1,17 @@
-import { Search, X } from 'lucide-react';
+import { Pencil, Search, X } from 'lucide-react';
 
 export default function JobTabs({
   jobs = [],
   selectedJobId = 'all',
   onSelectJob,
+  onEditJob,
+  role = 'Recruiter',
   searchQuery = '',
   onSearchChange,
   totalCount = 0,
   jobCounts = {},
 }) {
+  const isViewer = role === 'Viewer';
   return (
     <section className="mb-6 flex flex-col gap-3 rounded-xl border border-blue-950 bg-[#070b14] p-4 lg:flex-row lg:items-center lg:justify-between">
       {/* Job Filter Pills */}
@@ -63,6 +66,32 @@ export default function JobTabs({
               >
                 {count}
               </span>
+              {!isViewer && onEditJob && (
+                <span
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Edit ${job.title}`}
+                  title={`Edit ${job.title}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEditJob(job);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onEditJob(job);
+                    }
+                  }}
+                  className={`rounded p-0.5 transition-colors ${
+                    isSelected
+                      ? 'text-blue-100 hover:bg-blue-700'
+                      : 'text-slate-400 hover:bg-blue-950 hover:text-blue-300'
+                  }`}
+                >
+                  <Pencil className="h-3 w-3" />
+                </span>
+              )}
             </button>
           );
         })}

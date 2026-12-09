@@ -3,11 +3,26 @@ import { parse } from 'csv-parse/sync';
 const VALID_STAGES = ['Applied', 'Screening', 'Interview', 'Offer', 'Rejected'];
 
 const STAGE_RULES = [
-  { stage: 'Applied', patterns: ['applied', 'new', 'application', 'received', 'inbound'] },
-  { stage: 'Screening', patterns: ['screen', 'shortlist', 'phone', 'hr', 'review', 'initial'] },
-  { stage: 'Interview', patterns: ['interview', 'tech', 'round', 'panel', 'onsite', 'final'] },
-  { stage: 'Offer', patterns: ['offer', 'select', 'hired', 'accepted', 'closing'] },
-  { stage: 'Rejected', patterns: ['reject', 'declin', 'drop', 'pass', 'no', 'archive'] },
+  {
+    stage: 'Rejected',
+    patterns: [/\bnot selected\b/, /\brejected?\b/, /\bdeclined?\b/, /\bwithdr/, /\bno longer\b/, /\bdropped\b/],
+  },
+  {
+    stage: 'Offer',
+    patterns: [/\boffer(ed)?\b/, /\bselected\b/, /\bhired\b/, /\baccepted\b/],
+  },
+  {
+    stage: 'Interview',
+    patterns: [/\binterview(ing)?\b/, /\btech(\s*round)?\b/, /\bpanel\b/, /\bonsite\b/, /\bfinal(\s*round)?\b/],
+  },
+  {
+    stage: 'Screening',
+    patterns: [/\bphone\s*screen\b/, /\bscreen(ing)?\b/, /\bshortlist(ed)?\b/, /\bhr\s*round\b/, /\breview\b/, /\binitial\b/],
+  },
+  {
+    stage: 'Applied',
+    patterns: [/\bapplied\b/, /\bnew\b/, /\bapplication\b/, /\breceived\b/, /\binbound\b/],
+  },
 ];
 
 const collapseSpaces = (value) => String(value ?? '').trim().replace(/\s+/g, ' ');
@@ -45,7 +60,7 @@ export const normalizeStage = (rawStage) => {
   }
 
   for (const rule of STAGE_RULES) {
-    if (rule.patterns.some((pattern) => cleaned.includes(pattern))) {
+    if (rule.patterns.some((pattern) => pattern.test(cleaned))) {
       return { stage: rule.stage, changed: true };
     }
   }
@@ -120,6 +135,7 @@ export const parseAndCleanCandidateCsv = (buffer) => {
 
   const validRows = [];
   const cleaningLog = [];
+  const seenEmails = new Map();
   let skipped = 0;
 
   records.forEach((rawRow, index) => {
@@ -164,11 +180,20 @@ export const parseAndCleanCandidateCsv = (buffer) => {
       rowNotes.push(`notice "${collapseSpaces(rawNotice)}" -> ${noticePeriodDays} days`);
     }
 
+    if (seenEmails.has(email)) {
+      cleaningLog.push(
+        `Row ${rowNum} (${email}): duplicate email in file, merged with row ${seenEmails.get(email)} (later row wins).`
+      );
+    } else {
+      seenEmails.set(email, rowNum);
+    }
+
     if (rowNotes.length > 0) {
       cleaningLog.push(`Row ${rowNum} (${email}): ${rowNotes.join('; ')}.`);
     }
 
     validRows.push({
+      rowNum,
       name,
       email,
       phone: collapseSpaces(rawPhone),

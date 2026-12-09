@@ -6,7 +6,7 @@ import PolicyDoc from '../models/PolicyDoc.js';
 
 const router = express.Router();
 
-const MODEL_NAME = 'gemini-3.5-flash-lite';
+const getModelName = () => process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const VALID_STAGES = ['Applied', 'Screening', 'Interview', 'Offer', 'Rejected'];
 
 const ATS_TOOLS = [
@@ -148,14 +148,34 @@ router.post('/', async (req, res) => {
       contextBlock,
     ].join('\n');
 
+    const modelName = getModelName();
+    const rawHistory = Array.isArray(req.body?.history) ? req.body.history.slice(-6) : [];
+    const contents = rawHistory
+      .filter(
+        (item) =>
+          item &&
+          (item.role === 'user' || item.role === 'assistant') &&
+          typeof item.text === 'string' &&
+          item.text.trim().length > 0
+      )
+      .map((item) => ({
+        role: item.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: item.text.trim().slice(0, 2000) }],
+      }));
+
+    contents.push({
+      role: 'user',
+      parts: [{ text: userMessage.slice(0, 2000) }],
+    });
+
     const ai = new GoogleGenAI({ apiKey });
     const response = await ai.models.generateContent({
-      model: MODEL_NAME,
+      model: modelName,
       config: {
         systemInstruction,
         tools: ATS_TOOLS,
       },
-      contents: userMessage,
+      contents,
     });
 
     const functionCall = response.functionCalls?.[0];
@@ -173,7 +193,7 @@ router.post('/', async (req, res) => {
       if (!matchedCandidate) {
         return res.json({
           reply: `I could not find a candidate matching "${args.candidateName || args.candidateId || 'unknown'}" in the database.`,
-          model: MODEL_NAME,
+          model: modelName,
           actionProposal: null,
         });
       }
@@ -182,7 +202,7 @@ router.post('/', async (req, res) => {
         const summary = `Move ${matchedCandidate.name} from "${matchedCandidate.stage}" to "${args.newStage}"`;
         return res.json({
           reply: `I've prepared a pending action: ${summary}. Please approve to apply this change.`,
-          model: MODEL_NAME,
+          model: modelName,
           actionProposal: {
             type: 'update_candidate_stage',
             candidateId: String(matchedCandidate._id),
@@ -199,7 +219,7 @@ router.post('/', async (req, res) => {
         const summary = `Update ${matchedCandidate.name}'s notice period from ${matchedCandidate.noticePeriodDays} days to ${days} days`;
         return res.json({
           reply: `I've prepared a pending action: ${summary}. Please approve to apply this change.`,
-          model: MODEL_NAME,
+          model: modelName,
           actionProposal: {
             type: 'update_candidate_notice_period',
             candidateId: String(matchedCandidate._id),
@@ -214,7 +234,7 @@ router.post('/', async (req, res) => {
 
     res.json({
       reply: response.text || '',
-      model: MODEL_NAME,
+      model: modelName,
       actionProposal: null,
     });
   } catch (error) {

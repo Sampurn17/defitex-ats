@@ -7,6 +7,8 @@ import AddJobModal from './components/modals/AddJobModal';
 import AddCandidateModal from './components/modals/AddCandidateModal';
 import ImportCsvModal from './components/modals/ImportCsvModal';
 import PolicyDocModal from './components/modals/PolicyDocModal';
+import EditCandidateModal from './components/modals/EditCandidateModal';
+import EditJobModal from './components/modals/EditJobModal';
 import CopilotDrawer from './components/CopilotDrawer';
 
 export default function App() {
@@ -20,6 +22,8 @@ export default function App() {
   const [movingCandidateId, setMovingCandidateId] = useState(null);
 
   const [activeModal, setActiveModal] = useState(null);
+  const [selectedCandidate, setSelectedCandidate] = useState(null);
+  const [editingJob, setEditingJob] = useState(null);
 
   const refreshCandidates = useCallback(async () => {
     try {
@@ -128,6 +132,8 @@ export default function App() {
             jobs={jobs}
             selectedJobId={selectedJobId}
             onSelectJob={setSelectedJobId}
+            onEditJob={setEditingJob}
+            role={role}
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             totalCount={candidates.length}
@@ -143,6 +149,7 @@ export default function App() {
               candidates={filteredCandidates}
               role={role}
               onStageChange={handleStageChange}
+              onSelectCandidate={setSelectedCandidate}
               movingCandidateId={movingCandidateId}
             />
           )}
@@ -177,6 +184,37 @@ export default function App() {
         <PolicyDocModal
           role={role}
           onClose={() => setActiveModal(null)}
+        />
+      )}
+
+      {selectedCandidate && (
+        <EditCandidateModal
+          key={selectedCandidate._id}
+          candidate={selectedCandidate}
+          jobs={jobs}
+          role={role}
+          onClose={() => setSelectedCandidate(null)}
+          onUpdated={(updated) =>
+            setCandidates((prev) =>
+              prev.map((c) => (c._id === updated._id ? updated : c))
+            )
+          }
+          onDeleted={(deletedId) =>
+            setCandidates((prev) => prev.filter((c) => c._id !== deletedId))
+          }
+        />
+      )}
+
+      {editingJob && (
+        <EditJobModal
+          key={editingJob._id}
+          job={editingJob}
+          onClose={() => setEditingJob(null)}
+          onUpdated={(updatedJob) =>
+            setJobs((prev) =>
+              prev.map((j) => (j._id === updatedJob._id ? updatedJob : j))
+            )
+          }
         />
       )}
     </div>

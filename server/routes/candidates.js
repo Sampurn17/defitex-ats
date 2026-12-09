@@ -58,14 +58,15 @@ router.post('/import-csv', blockViewerWrites, upload.single('file'), async (req,
     let skipped = parseSkipped;
 
     for (const row of validRows) {
+      const { rowNum, ...rowData } = row;
       try {
-        const updatePayload = { ...row };
+        const updatePayload = { ...rowData };
         if (req.body?.jobId) {
           updatePayload.jobId = req.body.jobId;
         }
 
         const result = await Candidate.findOneAndUpdate(
-          { email: row.email },
+          { email: rowData.email },
           { $set: updatePayload },
           {
             upsert: true,
@@ -77,12 +78,15 @@ router.post('/import-csv', blockViewerWrites, upload.single('file'), async (req,
 
         if (result.lastErrorObject?.updatedExisting) {
           updated += 1;
+          cleaningLog.push(
+            `Row ${rowNum} (${rowData.email}): already existed in database, updated.`
+          );
         } else {
           imported += 1;
         }
       } catch (rowError) {
         skipped += 1;
-        cleaningLog.push(`Skipped ${row.email}: ${rowError.message}`);
+        cleaningLog.push(`Skipped Row ${rowNum} (${rowData.email}): ${rowError.message}`);
       }
     }
 

@@ -76,12 +76,23 @@ export default function CopilotDrawer({ role = 'Recruiter', onActionExecuted }) 
       text: trimmed,
     };
 
+    const history = messages
+      .filter((m) => m.id !== 'welcome' && !m.isError && m.text)
+      .slice(-6)
+      .map((m) => ({
+        role: m.sender === 'user' ? 'user' : 'assistant',
+        text: m.text,
+      }));
+
     setMessages((prev) => [...prev, userMsg]);
     setInput('');
     setSending(true);
 
     try {
-      const { data } = await apiClient.post('/chat', { message: trimmed });
+      const { data } = await apiClient.post('/chat', {
+        message: trimmed,
+        history,
+      });
       setMessages((prev) => [
         ...prev,
         {

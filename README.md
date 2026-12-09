@@ -6,7 +6,8 @@ Defitex ATS is a full-stack Applicant Tracking System with a black-and-blue Kanb
 
 ```text
 defitex-ats/
-├── .env                  # PORT, MONGO_URI, GEMINI_API_KEY
+├── .env                  # PORT, MONGO_URI, GEMINI_API_KEY, GEMINI_MODEL
+├── .env.example          # Template environment variables
 ├── client/               # React 19 + Vite + Tailwind CSS v4 frontend
 ├── server/               # Node.js (ES modules) + Express 5 + Mongoose backend
 └── sample_data/          # messy_candidates.csv & hiring_policy.md for testing
@@ -22,12 +23,13 @@ defitex-ats/
 
 ### 1. Configure environment variables
 
-Create a `.env` file in the **project root** (`defitex-ats/.env`, loaded by `server/index.js`):
+Copy `.env.example` to `.env` in the **project root** (`defitex-ats/.env`, loaded by `server/index.js`):
 
 ```env
 PORT=5000
 MONGO_URI=your_mongodb_connection_string_here
 GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 ### 2. Install dependencies
@@ -64,11 +66,12 @@ Open the local Vite URL printed in Terminal 2 (typically `http://localhost:5173`
 
 ## 2-Minute Evaluator Walkthrough
 
-1. **Create a Job & Test Messy CSV Cleaning**
+1. **Create a Job, Edit & Test Messy CSV Cleaning**
    - Ensure the top-right role toggle is set to **Recruiter**.
-   - Click **New Job**, create e.g. `Full Stack Engineer` (`Engineering`, `Remote`).
+   - Click **New Job**, create e.g. `Full Stack Engineer` (`Engineering`, `Remote`). You can also click the pencil icon on any job pill to edit its details or status.
    - Click **Import CSV**, select `sample_data/messy_candidates.csv`, optionally assign it to the new role, and click **Upload & Clean CSV**.
    - Verify the modal displays **Imported / Updated / Skipped** counts (the duplicate `alice.morgan@gmail.com` row upserts cleanly, the broken row missing an email is skipped, and `cleaningLog` lists every normalization).
+   - Click any candidate card on the Kanban board to open **Edit Candidate** (update fields, or click **Delete** with inline confirmation). In **Viewer** mode, clicking a card opens it read-only.
 
 2. **Upload Policy & Test Grounded Citations**
    - Click **Policy Doc** in the navbar and upload `sample_data/hiring_policy.md`.

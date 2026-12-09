@@ -1,15 +1,18 @@
 # Architecture & Engineering Decisions
 
-## 1. MERN + `@google/genai` with Header-Based Role Switching
-To deliver a complete, testable ATS within a 6–8 hour scope, we chose the **MERN stack** (MongoDB Atlas + Mongoose, Express 5 ES modules, React 19, Vite, Tailwind CSS v4) paired with `@google/genai` (`gemini-3.5-flash-lite`). Rather than building JWT login flows that slow down evaluation, `client/src/api/client.js` attaches an `x-user-role` header (`Recruiter` or `Viewer`) to every request. On the server, `server/middleware/roleGuard.js` (`blockViewerWrites`) and `server/routes/chat.js` enforce read-only protection at the API boundary so `Viewer` writes are rejected with `403 Forbidden` regardless of UI state.
+## Stack & Role Model
+Defitex ATS uses the **MERN stack** (MongoDB Atlas + Mongoose, Express 5 ES modules, React 19, Vite, Tailwind CSS v4) with `@google/genai` (`GEMINI_MODEL`, defaulting to `gemini-3.5-flash-lite`). To ship a complete, evaluable ATS within a 6–8 hour scope without over-engineering auth, `client/src/api/client.js` sends an `x-user-role` header (`Recruiter` or `Viewer`) on every request. Server middleware (`server/middleware/roleGuard.js`) and `server/routes/chat.js` enforce read-only protection at the API boundary, returning `403 Forbidden` for `Viewer` writes.
 
-## 2. Deterministic CSV Cleaning vs. LLM Parsing
-Messy recruiter spreadsheets are handled deterministically in `server/utils/csvCleaner.js` using `csv-parse/sync` rather than an LLM. Deterministic rules—collapsing whitespace, Title-Casing names, lowercasing emails, regex/keyword stage mapping into the 5 valid Kanban stages, parsing text notice periods (`"immediate"`, `"15 days"`, `"2 weeks"`, `"1 month"`) into integer days, and skipping rows missing `name` or `email`—run in milliseconds at zero token cost and produce a transparent `cleaningLog`. Upserting via `Candidate.findOneAndUpdate({ email }, ..., { upsert: true })` guarantees duplicate emails in re-uploads never cause key collisions.
+## Deterministic CSV Cleaning
+Messy spreadsheets are sanitized deterministically in `server/utils/csvCleaner.js` using `csv-parse/sync` instead of an LLM. Whitespace collapsing, Title-Casing, email lowercasing, word-boundary regex stage mapping, numeric notice-period parsing (`"immediate"` → `0`, `"15 days"` → `15`), and missing-field row skipping run in milliseconds at zero token cost while producing a transparent `cleaningLog`. Upserting by `email` (`Candidate.findOneAndUpdate`) prevents duplicate key errors on repeated rows or re-imports.
 
-## 3. Grounded Live-Context Injection & Inline Citations
-In `POST /api/chat`, the server queries live `Job`, `Candidate` (populated with `jobId`), and the latest `PolicyDoc` on every request and injects them into `systemInstruction`. The prompt strictly constrains `gemini-3.5-flash-lite` to answer only from that context, cite sources inline as `[Candidate: Name]` or `[Policy: Filename]`, and explicitly state when information is absent rather than guessing.
+## Grounded Context Injection
+On every `POST /api/chat` request, the server queries live `Job`, `Candidate` (populated with `jobId`), and the latest `PolicyDoc` from MongoDB and injects them into `systemInstruction`. Strict prompting requires inline `[Candidate: Name]` / `[Policy: Filename]` citations and explicit *"I do not know"* responses when facts are absent.
 
-## 4. Two-Step Approval-Gated AI Mutations
-Letting an LLM mutate MongoDB directly on a chat prompt risks unintended data changes. We split Gemini function calling (`update_candidate_stage`, `update_candidate_notice_period`) into a two-step handshake:
-1. `POST /api/chat` checks `x-user-role` first (blocking `Viewer` immediately), then returns a non-mutating `actionProposal` object to `CopilotDrawer.jsx`.
-2. Only when the Recruiter clicks **Approve** does the client call `POST /api/chat/execute-action`, which re-verifies `x-user-role === 'recruiter'`, validates the payload, and commits the update to MongoDB.
+## Two-Step Approval Flow
+Gemini function calling (`update_candidate_stage`, `update_candidate_notice_period`) never writes to MongoDB directly. `POST /api/chat` verifies `x-user-role` and returns a non-mutating `actionProposal` card to `CopilotDrawer.jsx`. Only clicking **Approve** triggers `POST /api/chat/execute-action`, which re-verifies `Recruiter` access and commits the update.
+
+## Known Tradeoffs
+- **Spoofable role header:** `x-user-role` is client-supplied and intended for demo switching; production would replace it with JWT or session-based auth.
+- **Full-DB prompt stuffing:** Injecting all jobs and candidates into `systemInstruction` will not scale past a few hundred candidates; larger datasets would require vector/keyword retrieval.
+- **Client-sent chat history:** Conversation memory (last 6 messages, capped at 2,000 chars each) is sent by the client rather than persisted server-side.
