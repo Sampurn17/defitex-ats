@@ -85,26 +85,6 @@ export default function App() {
     }
   };
 
-  const handleJobChange = async (candidateId, newJobId) => {
-    setMovingCandidateId(candidateId);
-    setError('');
-    try {
-      const { data: updatedCandidate } = await apiClient.patch(
-        `/candidates/${candidateId}`,
-        { jobId: newJobId }
-      );
-      setCandidates((prev) =>
-        prev.map((c) => (c._id === candidateId ? updatedCandidate : c))
-      );
-    } catch (err) {
-      setError(
-        err.response?.data?.error || 'Failed to update candidate role.'
-      );
-    } finally {
-      setMovingCandidateId(null);
-    }
-  };
-
   const jobCounts = useMemo(() => {
     const counts = {};
     for (const candidate of candidates) {
@@ -171,10 +151,8 @@ export default function App() {
           ) : (
             <PipelineBoard
               candidates={filteredCandidates}
-              jobs={jobs}
               role={role}
               onStageChange={handleStageChange}
-              onJobChange={handleJobChange}
               onSelectCandidate={setSelectedCandidate}
               movingCandidateId={movingCandidateId}
             />

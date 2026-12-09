@@ -69,21 +69,15 @@ router.post('/import-csv', blockViewerWrites, upload.single('file'), async (req,
         const updatePayload = { ...rowData };
         if (req.body?.jobId) {
           updatePayload.jobId = req.body.jobId;
-        } else if (jobTitle) {
-          const key = jobTitle.trim().toLowerCase();
-          let matchedJobId = jobMap.get(key);
+        } else {
+          const key = jobTitle ? jobTitle.trim().toLowerCase() : '';
+          const matchedJobId = key ? jobMap.get(key) : null;
           if (!matchedJobId) {
-            const createdJob = await Job.create({
-              title: jobTitle,
-              department: 'General',
-              location: 'Remote',
-              status: 'Open',
-            });
-            matchedJobId = createdJob._id;
-            jobMap.set(key, matchedJobId);
+            skipped += 1;
             cleaningLog.push(
-              `Row ${rowNum} (${rowData.email}): auto-created job "${createdJob.title}".`
+              `Row ${rowNum} (${rowData.email}): Skipped (role "${jobTitle || 'none'}" does not exist in Jobs list).`
             );
+            continue;
           }
           updatePayload.jobId = matchedJobId;
         }
@@ -157,9 +151,10 @@ router.patch('/:id/stage', blockViewerWrites, async (req, res) => {
 // Shared handler for PUT and PATCH /api/candidates/:id
 const updateCandidate = async (req, res) => {
   try {
+    const { jobId: _ignoredJobId, ...allowedUpdates } = req.body || {};
     const candidate = await Candidate.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      allowedUpdates,
       { returnDocument: 'after', runValidators: true }
     ).populate(POPULATE_JOB);
 

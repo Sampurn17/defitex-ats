@@ -12,10 +12,8 @@ const STAGE_DOT_COLORS = {
 
 export default function PipelineBoard({
   candidates = [],
-  jobs = [],
   role = 'Recruiter',
   onStageChange,
-  onJobChange,
   onSelectCandidate,
   movingCandidateId = null,
 }) {
@@ -79,33 +77,12 @@ export default function PipelineBoard({
                         </span>
                       </div>
 
-                      {/* Job Title / Compact Role Dropdown */}
-                      <div
-                        className="flex items-center gap-1.5 text-xs text-slate-400"
-                        onClick={(e) => e.stopPropagation()}
-                      >
+                      {/* Job Title */}
+                      <div className="flex items-center gap-1.5 text-xs text-slate-400">
                         <Briefcase className="h-3.5 w-3.5 shrink-0 text-blue-500" />
-                        <select
-                          aria-label={`Assign role for ${candidate.name}`}
-                          value={candidate.jobId?._id || candidate.jobId || ''}
-                          disabled={isViewer || isMoving}
-                          onChange={(e) =>
-                            onJobChange?.(candidate._id, e.target.value || null)
-                          }
-                          title={
-                            isViewer
-                              ? 'Read-only in Viewer mode'
-                              : 'Assign or change job role'
-                          }
-                          className="w-full truncate rounded border border-blue-950 bg-black px-1.5 py-1 text-xs text-slate-300 focus:border-blue-500 focus:outline-none disabled:cursor-not-allowed disabled:bg-[#070b14] disabled:text-slate-400"
-                        >
-                          <option value="">Unassigned Role</option>
-                          {jobs.map((job) => (
-                            <option key={job._id} value={job._id}>
-                              {job.title}
-                            </option>
-                          ))}
-                        </select>
+                        <span className="truncate">
+                          {candidate.jobId?.title || 'Unassigned Role'}
+                        </span>
                       </div>
 
                       {/* Skill Tags */}

@@ -16,9 +16,7 @@ export default function EditCandidateModal({
 
   const [name, setName] = useState(candidate?.name || '');
   const [phone, setPhone] = useState(candidate?.phone || '');
-  const [jobId, setJobId] = useState(
-    candidate?.jobId?._id || candidate?.jobId || ''
-  );
+  const jobId = candidate?.jobId?._id || candidate?.jobId || '';
   const [stage, setStage] = useState(candidate?.stage || 'Applied');
   const [noticePeriodDays, setNoticePeriodDays] = useState(
     String(candidate?.noticePeriodDays ?? 0)
@@ -51,7 +49,6 @@ export default function EditCandidateModal({
       const payload = {
         name: name.trim(),
         phone: phone.trim(),
-        jobId: jobId || null,
         stage,
         noticePeriodDays: Math.max(0, Number(noticePeriodDays) || 0),
         skills,
@@ -158,13 +155,12 @@ export default function EditCandidateModal({
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-300">
-                Role
+                Role (read-only)
               </label>
               <select
-                disabled={isViewer}
+                disabled
                 value={jobId}
-                onChange={(e) => setJobId(e.target.value)}
-                className="w-full rounded-lg border border-blue-950 bg-black px-3 py-2 text-xs text-white focus:border-blue-500 focus:outline-none disabled:cursor-not-allowed disabled:text-slate-400"
+                className="w-full cursor-not-allowed rounded-lg border border-blue-950 bg-[#0c1322] px-3 py-2 text-xs text-slate-400"
               >
                 <option value="">Unassigned</option>
                 {jobs.map((job) => (
