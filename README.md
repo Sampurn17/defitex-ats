@@ -1,6 +1,6 @@
 # Defitex ATS
 
-Defitex ATS is a full-stack Applicant Tracking System with a black-and-blue Kanban workspace and an AI hiring copilot. It combines **CRUD + Messy CSV Sanitization**, a **Grounded Policy/DB RAG Chatbot** (`gemini-3.5-flash-lite`), and **Role-Gated Human-in-the-Loop Actions** (`Recruiter` vs. `Viewer`).
+Defitex ATS is a single-recruiter Applicant Tracking System with a warm, minimalist candidate list and a floating AI hiring copilot. It combines **Messy CSV Sanitization**, a **Grounded Policy/DB RAG Chatbot** (`gemini-3.5-flash-lite`), and **Approval-Gated AI Actions**.
 
 ## Project Structure
 
@@ -66,23 +66,17 @@ Open the local Vite URL printed in Terminal 2 (typically `http://localhost:5173`
 
 ## 2-Minute Evaluator Walkthrough
 
-1. **Create a Job, Edit & Test Messy CSV Cleaning**
-   - Ensure the top-right role toggle is set to **Recruiter**.
-   - Click **New Job**, create e.g. `Full Stack Engineer` (`Engineering`, `Remote`). You can also click the pencil icon on any job pill to edit its details or status.
-   - Click **Import CSV**, select `sample_data/messy_candidates.csv`, optionally assign it to the new role, and click **Upload & Clean CSV**.
-   - Verify the modal displays **Imported / Updated / Skipped** counts (the duplicate `alice.morgan@gmail.com` row upserts cleanly, the broken row missing an email is skipped, and `cleaningLog` lists every normalization).
-   - Click any candidate card on the Kanban board to open **Edit Candidate** (update fields, or click **Delete** with inline confirmation). In **Viewer** mode, clicking a card opens it read-only.
+1. **Import Messy CSV & Manage Candidates**
+   - Click **Import CSV** in the top-right navbar, select `sample_data/messy_candidates.csv`, and click **Upload & Clean CSV**.
+   - Verify the modal displays **Imported / Updated / Skipped** counts and a detailed `cleaningLog` (trimming spaces, Title-Casing names, lowercasing emails, normalizing stages, converting notice periods like `"immediate"` / `"15 days"` to numbers, upserting duplicate emails, and skipping rows with missing emails, rejected stages, or non-existent jobs).
+   - Use the search bar to filter by name, email, skills, or role.
+   - Click any candidate row to open **Edit Candidate**, use the inline stage dropdown (`Applied`, `Screening`, `Interview`, `Offer`), or click **Reject & Delete** (with inline confirmation) to remove a candidate from MongoDB.
 
 2. **Upload Policy & Test Grounded Citations**
-   - Click **Policy Doc** in the navbar and upload `sample_data/hiring_policy.md`.
-   - In the right-hand **ATS Copilot** drawer, click **"Summarize our hiring policy"** or ask **"Who has the shortest notice period?"**.
-   - Verify responses include inline blue citation badges (`[Policy: hiring_policy.md]`, `[Candidate: ...]`), and out-of-scope questions (e.g., *"What is the CEO's favorite color?"*) return an honest *"I do not know."*
+   - Click **Policy** in the navbar and upload `sample_data/hiring_policy.md`.
+   - Click the floating **ATS Copilot** button in the bottom-right corner and ask *"Summarize our hiring policy"* or *"Who has the shortest notice period?"*.
+   - Verify responses include inline citation badges (`[Policy: hiring_policy.md]`, `[Candidate: ...]`), and out-of-scope questions return an honest *"I do not know."*
 
-3. **Test Viewer Permission Blocks**
-   - Flip the navbar role toggle to **Viewer**.
-   - Notice write buttons (**New Job**, **Add Candidate**, **Import CSV**) and card stage dropdowns disable immediately.
-   - Ask Copilot *"Move Marcus Chen to Offer"* — the backend checks `x-user-role: Viewer` and blocks the write with `403 Forbidden`.
-
-4. **Test Recruiter Approval-Gated Actions**
-   - Flip the toggle back to **Recruiter** and ask Copilot *"Move Marcus Chen to Offer"*.
-   - Copilot returns a **Pending Action Approval** card without mutating MongoDB yet. Click **Approve** to hit `POST /api/chat/execute-action` and watch Marcus Chen's card move to **Offer** on the Kanban board.
+3. **Test Approval-Gated AI Actions**
+   - Ask Copilot *"Move Marcus Chen to Offer"*, *"Update Alice Morgan's notice period to 10 days"*, or *"Reject and delete Samir Patel"*.
+   - Copilot returns a **Pending Action Approval** card without mutating MongoDB yet. Click **Approve** to hit `POST /api/chat/execute-action` and watch the candidate list update immediately.

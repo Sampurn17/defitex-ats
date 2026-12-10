@@ -3,7 +3,6 @@ import express from 'express';
 import multer from 'multer';
 import { PDFParse } from 'pdf-parse';
 import PolicyDoc from '../models/PolicyDoc.js';
-import { blockViewerWrites } from '../middleware/roleGuard.js';
 
 const router = express.Router();
 
@@ -79,7 +78,7 @@ const handlePolicyUpload = async (req, res) => {
 };
 
 // POST /api/policy and POST /api/policy/upload - Upload a hiring policy (.pdf, .md, .txt)
-router.post('/', blockViewerWrites, uploadSingleFile, handlePolicyUpload);
-router.post('/upload', blockViewerWrites, uploadSingleFile, handlePolicyUpload);
+router.post('/', uploadSingleFile, handlePolicyUpload);
+router.post('/upload', uploadSingleFile, handlePolicyUpload);
 
 export default router;

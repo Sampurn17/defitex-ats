@@ -2,7 +2,6 @@ import express from 'express';
 import multer from 'multer';
 import Candidate from '../models/Candidate.js';
 import Job from '../models/Job.js';
-import { blockViewerWrites } from '../middleware/roleGuard.js';
 import { parseAndCleanCandidateCsv } from '../utils/csvCleaner.js';
 
 const router = express.Router();
@@ -44,7 +43,7 @@ router.get('/', async (req, res) => {
 });
 
 // POST /api/candidates/import-csv - Import and clean candidates from CSV
-router.post('/import-csv', blockViewerWrites, upload.single('file'), async (req, res) => {
+router.post('/import-csv', upload.single('file'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'CSV file is required (field name: "file").' });
@@ -114,7 +113,7 @@ router.post('/import-csv', blockViewerWrites, upload.single('file'), async (req,
 });
 
 // POST /api/candidates - Create a new candidate
-router.post('/', blockViewerWrites, async (req, res) => {
+router.post('/', async (req, res) => {
   try {
     const candidate = await Candidate.create(req.body);
     await candidate.populate(POPULATE_JOB);
@@ -125,7 +124,7 @@ router.post('/', blockViewerWrites, async (req, res) => {
 });
 
 // PATCH /api/candidates/:id/stage - Move candidate between hiring stages
-router.patch('/:id/stage', blockViewerWrites, async (req, res) => {
+router.patch('/:id/stage', async (req, res) => {
   try {
     const { stage } = req.body;
     if (!stage) {
@@ -168,11 +167,11 @@ const updateCandidate = async (req, res) => {
   }
 };
 
-router.put('/:id', blockViewerWrites, updateCandidate);
-router.patch('/:id', blockViewerWrites, updateCandidate);
+router.put('/:id', updateCandidate);
+router.patch('/:id', updateCandidate);
 
 // DELETE /api/candidates/:id - Delete a candidate
-router.delete('/:id', blockViewerWrites, async (req, res) => {
+router.delete('/:id', async (req, res) => {
   try {
     const candidate = await Candidate.findByIdAndDelete(req.params.id);
 

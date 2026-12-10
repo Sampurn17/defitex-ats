@@ -2,21 +2,16 @@ import { useState } from 'react';
 import { Trash2, UserCheck, X } from 'lucide-react';
 import apiClient from '../../api/client';
 
-const STAGES = ['Applied', 'Screening', 'Interview', 'Offer', 'Rejected'];
+const STAGES = ['Applied', 'Screening', 'Interview', 'Offer'];
 
 export default function EditCandidateModal({
   candidate,
-  jobs = [],
-  role = 'Recruiter',
   onClose,
   onUpdated,
   onDeleted,
 }) {
-  const isViewer = role === 'Viewer';
-
   const [name, setName] = useState(candidate?.name || '');
   const [phone, setPhone] = useState(candidate?.phone || '');
-  const jobId = candidate?.jobId?._id || candidate?.jobId || '';
   const [stage, setStage] = useState(candidate?.stage || 'Applied');
   const [noticePeriodDays, setNoticePeriodDays] = useState(
     String(candidate?.noticePeriodDays ?? 0)
@@ -35,8 +30,6 @@ export default function EditCandidateModal({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (isViewer) return;
-
     setSubmitting(true);
     setError('');
 
@@ -69,7 +62,6 @@ export default function EditCandidateModal({
   };
 
   const handleDelete = async () => {
-    if (isViewer) return;
     setDeleting(true);
     setError('');
 
@@ -84,20 +76,20 @@ export default function EditCandidateModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-      <div className="w-full max-w-lg rounded-xl border border-blue-900 bg-[#070b14] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-blue-950 px-5 py-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/35 p-4">
+      <div className="w-full max-w-lg rounded-xl border border-[#E7E5E4] bg-white shadow-xl">
+        <div className="flex items-center justify-between border-b border-[#E7E5E4] px-5 py-4">
           <div className="flex items-center gap-2">
-            <UserCheck className="h-4 w-4 text-blue-400" />
-            <h2 className="text-sm font-bold text-white">
-              {isViewer ? 'Candidate Details (Read-Only)' : 'Edit Candidate'}
+            <UserCheck className="h-4 w-4 text-[#4F46E5]" />
+            <h2 className="text-sm font-semibold text-[#1C1917]">
+              Edit Candidate
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-md p-1 text-slate-400 hover:bg-[#0c1322] hover:text-white"
+            className="rounded-md p-1 text-[#57534E] transition-colors hover:bg-stone-100 hover:text-[#1C1917]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -105,28 +97,27 @@ export default function EditCandidateModal({
 
         <form onSubmit={handleSubmit} className="space-y-3.5 p-5">
           {error && (
-            <div className="rounded-lg border border-blue-800 bg-[#0c1322] px-3 py-2 text-xs text-blue-200">
+            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
               {error}
             </div>
           )}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">
+              <label className="mb-1 block text-xs font-medium text-[#1C1917]">
                 Full Name *
               </label>
               <input
                 type="text"
                 required
-                disabled={isViewer}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-lg border border-blue-950 bg-black px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none disabled:cursor-not-allowed disabled:text-slate-400"
+                className="w-full rounded-lg border border-[#E7E5E4] bg-white px-3 py-2 text-xs text-[#1C1917] focus:border-[#4F46E5] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">
+              <label className="mb-1 block text-xs font-medium text-[#57534E]">
                 Email (read-only)
               </label>
               <input
@@ -134,54 +125,47 @@ export default function EditCandidateModal({
                 readOnly
                 disabled
                 value={candidate.email || ''}
-                className="w-full cursor-not-allowed rounded-lg border border-blue-950 bg-[#0c1322] px-3 py-2 text-xs text-slate-400"
+                className="w-full cursor-not-allowed rounded-lg border border-[#E7E5E4] bg-[#FAF8F6] px-3 py-2 text-xs text-[#57534E]"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">
+              <label className="mb-1 block text-xs font-medium text-[#1C1917]">
                 Phone
               </label>
               <input
                 type="text"
-                disabled={isViewer}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full rounded-lg border border-blue-950 bg-black px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none disabled:cursor-not-allowed disabled:text-slate-400"
+                className="w-full rounded-lg border border-[#E7E5E4] bg-white px-3 py-2 text-xs text-[#1C1917] focus:border-[#4F46E5] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">
+              <label className="mb-1 block text-xs font-medium text-[#57534E]">
                 Role (read-only)
               </label>
-              <select
+              <input
+                type="text"
+                readOnly
                 disabled
-                value={jobId}
-                className="w-full cursor-not-allowed rounded-lg border border-blue-950 bg-[#0c1322] px-3 py-2 text-xs text-slate-400"
-              >
-                <option value="">Unassigned</option>
-                {jobs.map((job) => (
-                  <option key={job._id} value={job._id}>
-                    {job.title}
-                  </option>
-                ))}
-              </select>
+                value={candidate.jobId?.title || 'Unassigned Role'}
+                className="w-full cursor-not-allowed rounded-lg border border-[#E7E5E4] bg-[#FAF8F6] px-3 py-2 text-xs text-[#57534E]"
+              />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">
+              <label className="mb-1 block text-xs font-medium text-[#1C1917]">
                 Stage
               </label>
               <select
-                disabled={isViewer}
                 value={stage}
                 onChange={(e) => setStage(e.target.value)}
-                className="w-full rounded-lg border border-blue-950 bg-black px-3 py-2 text-xs text-white focus:border-blue-500 focus:outline-none disabled:cursor-not-allowed disabled:text-slate-400"
+                className="w-full rounded-lg border border-[#E7E5E4] bg-white px-3 py-2 text-xs text-[#1C1917] focus:border-[#4F46E5] focus:outline-none"
               >
                 {STAGES.map((s) => (
                   <option key={s} value={s}>
@@ -192,103 +176,94 @@ export default function EditCandidateModal({
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-300">
+              <label className="mb-1 block text-xs font-medium text-[#1C1917]">
                 Notice Period (days)
               </label>
               <input
                 type="number"
                 min="0"
-                disabled={isViewer}
                 value={noticePeriodDays}
                 onChange={(e) => setNoticePeriodDays(e.target.value)}
-                className="w-full rounded-lg border border-blue-950 bg-black px-3 py-2 text-xs text-white focus:border-blue-500 focus:outline-none disabled:cursor-not-allowed disabled:text-slate-400"
+                className="w-full rounded-lg border border-[#E7E5E4] bg-white px-3 py-2 text-xs text-[#1C1917] focus:border-[#4F46E5] focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300">
+            <label className="mb-1 block text-xs font-medium text-[#1C1917]">
               Skills (comma-separated)
             </label>
             <input
               type="text"
-              disabled={isViewer}
               value={skillsInput}
               onChange={(e) => setSkillsInput(e.target.value)}
-              className="w-full rounded-lg border border-blue-950 bg-black px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none disabled:cursor-not-allowed disabled:text-slate-400"
+              className="w-full rounded-lg border border-[#E7E5E4] bg-white px-3 py-2 text-xs text-[#1C1917] focus:border-[#4F46E5] focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300">
+            <label className="mb-1 block text-xs font-medium text-[#1C1917]">
               Notes
             </label>
             <textarea
               rows={2}
-              disabled={isViewer}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full rounded-lg border border-blue-950 bg-black px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none disabled:cursor-not-allowed disabled:text-slate-400"
+              className="w-full rounded-lg border border-[#E7E5E4] bg-white px-3 py-2 text-xs text-[#1C1917] focus:border-[#4F46E5] focus:outline-none"
             />
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-            {!isViewer ? (
-              <div>
-                {!confirmingDelete ? (
+            <div>
+              {!confirmingDelete ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingDelete(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Reject &amp; Delete
+                </button>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-medium text-rose-700">
+                    Are you sure?
+                  </span>
                   <button
                     type="button"
-                    onClick={() => setConfirmingDelete(true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-red-900/70 bg-black px-3 py-2 text-xs font-semibold text-red-400 hover:border-red-700 hover:bg-red-950/40"
+                    disabled={deleting}
+                    onClick={handleDelete}
+                    className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-700 disabled:opacity-50"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Delete
+                    {deleting ? 'Deleting...' : 'Confirm'}
                   </button>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium text-red-300">
-                      Are you sure?
-                    </span>
-                    <button
-                      type="button"
-                      disabled={deleting}
-                      onClick={handleDelete}
-                      className="rounded-lg border border-red-600 bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
-                    >
-                      {deleting ? 'Deleting...' : 'Confirm'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={deleting}
-                      onClick={() => setConfirmingDelete(false)}
-                      className="rounded-lg border border-blue-950 bg-[#0c1322] px-2.5 py-1.5 text-xs font-semibold text-slate-300 hover:text-white"
-                    >
-                      No
-                    </button>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div />
-            )}
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={() => setConfirmingDelete(false)}
+                    className="rounded-lg border border-[#E7E5E4] bg-white px-2.5 py-1.5 text-xs font-medium text-[#57534E] hover:bg-stone-50"
+                  >
+                    No
+                  </button>
+                </div>
+              )}
+            </div>
 
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg border border-blue-950 bg-[#0c1322] px-4 py-2 text-xs font-semibold text-slate-300 hover:border-blue-800 hover:text-white"
+                className="rounded-lg border border-[#E7E5E4] bg-white px-4 py-2 text-xs font-medium text-[#57534E] transition-colors hover:bg-stone-50"
               >
-                {isViewer ? 'Close' : 'Cancel'}
+                Cancel
               </button>
-              {!isViewer && (
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="rounded-lg border border-blue-600 bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-                >
-                  {submitting ? 'Saving...' : 'Save Changes'}
-                </button>
-              )}
+              <button
+                type="submit"
+                disabled={submitting}
+                className="rounded-lg bg-[#4F46E5] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
+              >
+                {submitting ? 'Saving...' : 'Save Changes'}
+              </button>
             </div>
           </div>
         </form>

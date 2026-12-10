@@ -3,19 +3,12 @@ import {
   Bot,
   Check,
   Send,
-  ShieldAlert,
+  AlertCircle,
   Sparkles,
   User,
   X,
 } from 'lucide-react';
 import apiClient from '../api/client';
-
-const STARTER_QUESTIONS = [
-  'Who has the shortest notice period?',
-  'Summarize our hiring policy',
-  'Who is currently in Interview?',
-  'Which candidates have React skills?',
-];
 
 const CITATION_REGEX = /(\[(?:Candidate|Policy):\s*[^\]]+\])/g;
 
@@ -23,13 +16,13 @@ function MessageWithCitations({ text }) {
   const parts = String(text || '').split(CITATION_REGEX);
 
   return (
-    <div className="whitespace-pre-wrap text-xs leading-relaxed text-slate-200">
+    <div className="whitespace-pre-wrap text-xs leading-relaxed text-[#1C1917]">
       {parts.map((part, idx) => {
         if (/^\[(?:Candidate|Policy):\s*[^\]]+\]$/.test(part)) {
           return (
             <span
               key={idx}
-              className="mx-0.5 inline-flex items-center rounded border border-blue-700 bg-[#0c1322] px-1.5 py-0.5 text-[11px] font-semibold text-blue-300"
+              className="mx-0.5 inline-flex items-center rounded-md border border-indigo-200 bg-[#EEF2FF] px-1.5 py-0.5 text-[11px] font-medium text-[#4F46E5]"
             >
               {part}
             </span>
@@ -41,12 +34,13 @@ function MessageWithCitations({ text }) {
   );
 }
 
-export default function CopilotDrawer({ role = 'Recruiter', onActionExecuted }) {
+export default function CopilotDrawer({ onActionExecuted }) {
+  const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([
     {
       id: 'welcome',
       sender: 'assistant',
-      text: 'Ask me about candidates, open roles, or your uploaded hiring policy. As a Recruiter, you can also ask me to update a candidate stage or notice period.',
+      text: 'Ask me about candidates, open roles, or your uploaded hiring policy. You can also ask me to update a stage, notice period, or reject & delete a candidate.',
       actionProposal: null,
       proposalStatus: null,
     },
@@ -174,79 +168,77 @@ export default function CopilotDrawer({ role = 'Recruiter', onActionExecuted }) 
     );
   };
 
+  if (!isOpen) {
+    return (
+      <button
+        type="button"
+        onClick={() => setIsOpen(true)}
+        aria-label="Open ATS Copilot"
+        className="fixed right-6 bottom-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#4F46E5] text-white shadow-lg transition-colors hover:bg-indigo-700"
+      >
+        <Bot className="h-6 w-6" />
+      </button>
+    );
+  }
+
   return (
-    <aside className="flex h-[calc(100vh-4.25rem)] w-full shrink-0 flex-col border-t border-blue-950 bg-[#070b14] lg:sticky lg:top-[4.25rem] lg:w-96 lg:border-t-0 lg:border-l">
+    <aside className="fixed right-6 bottom-6 z-50 flex h-[500px] max-h-[82vh] w-[380px] max-w-[92vw] flex-col overflow-hidden rounded-xl border border-[#E7E5E4] bg-white shadow-xl transition-all duration-150">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-blue-950 bg-black px-4 py-3">
-        <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-md border border-blue-700 bg-blue-600 text-white">
+      <div className="flex items-center justify-between border-b border-[#E7E5E4] bg-[#FAF8F6] px-4 py-3">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#4F46E5]">
             <Sparkles className="h-4 w-4" />
           </div>
           <div>
-            <h2 className="text-xs font-bold text-white">ATS Copilot</h2>
-            <p className="text-[11px] text-blue-400">
+            <h2 className="text-xs font-semibold text-[#1C1917]">ATS Copilot</h2>
+            <p className="text-[11px] text-[#57534E]">
               Grounded in MongoDB &amp; Policy
             </p>
           </div>
         </div>
-        <span className="rounded border border-blue-900 bg-[#0c1322] px-2 py-0.5 text-[10px] font-semibold text-blue-300">
-          {role}
-        </span>
-      </div>
-
-      {/* Starter Question Chips */}
-      <div className="border-b border-blue-950 bg-[#070b14] px-3 py-2.5">
-        <p className="mb-1.5 text-[10px] font-semibold tracking-wide text-slate-400 uppercase">
-          Quick Prompts
-        </p>
-        <div className="flex flex-wrap gap-1.5">
-          {STARTER_QUESTIONS.map((q) => (
-            <button
-              key={q}
-              type="button"
-              disabled={sending}
-              onClick={() => sendMessage(q)}
-              className="rounded-md border border-blue-900 bg-[#0c1322] px-2 py-1 text-left text-[11px] font-medium text-blue-200 transition-colors hover:border-blue-600 hover:bg-blue-950 disabled:opacity-50"
-            >
-              {q}
-            </button>
-          ))}
-        </div>
+        <button
+          type="button"
+          onClick={() => setIsOpen(false)}
+          aria-label="Minimize ATS Copilot"
+          className="rounded-md p-1 text-[#57534E] transition-colors hover:bg-stone-200/60 hover:text-[#1C1917]"
+        >
+          <X className="h-4 w-4" />
+        </button>
       </div>
 
       {/* Messages */}
-      <div className="flex-1 space-y-3 overflow-y-auto p-4">
+      <div className="flex-1 space-y-3 overflow-y-auto bg-[#FAF8F6] p-4">
         {messages.map((msg) => {
           const isUser = msg.sender === 'user';
 
           return (
             <div
               key={msg.id}
-              className={`flex flex-col gap-1.5 ${
+              className={`flex flex-col gap-1 ${
                 isUser ? 'items-end' : 'items-start'
               }`}
             >
-              <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400">
+              <div className="flex items-center gap-1.5 text-[10px] font-medium text-[#57534E]">
                 {isUser ? (
                   <>
                     <span>You</span>
-                    <User className="h-3 w-3 text-blue-400" />
+                    <User className="h-3 w-3 text-[#4F46E5]" />
                   </>
                 ) : (
                   <>
-                    <Bot className="h-3 w-3 text-blue-400" />
+                    <Bot className="h-3 w-3 text-[#4F46E5]" />
                     <span>Copilot</span>
                   </>
                 )}
               </div>
 
               <div
-                className={`max-w-[92%] rounded-xl border px-3.5 py-2.5 ${
+                className={`max-w-[92%] rounded-xl border px-3.5 py-2.5 shadow-xs ${
                   isUser
-                    ? 'border-blue-600 bg-blue-600 text-xs text-white'
+                    ? 'border-[#4F46E5] bg-[#4F46E5] text-xs text-white'
                     : msg.isError
-                      ? 'border-blue-800 bg-[#0c1322] text-blue-200'
-                      : 'border-blue-950 bg-black text-slate-200'
+                      ? 'border-rose-200 bg-rose-50 text-rose-800'
+                      : 'border-[#E7E5E4] bg-white text-[#1C1917]'
                 }`}
               >
                 {isUser ? (
@@ -254,8 +246,8 @@ export default function CopilotDrawer({ role = 'Recruiter', onActionExecuted }) 
                     {msg.text}
                   </p>
                 ) : msg.isError ? (
-                  <div className="flex items-start gap-2 text-xs text-blue-200">
-                    <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-400" />
+                  <div className="flex items-start gap-2 text-xs text-rose-700">
+                    <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600" />
                     <span>{msg.text}</span>
                   </div>
                 ) : (
@@ -264,11 +256,11 @@ export default function CopilotDrawer({ role = 'Recruiter', onActionExecuted }) 
 
                 {/* Action Proposal Confirmation Card */}
                 {msg.actionProposal && (
-                  <div className="mt-3 rounded-lg border border-blue-600 bg-[#0c1322] p-3">
-                    <div className="mb-1 text-[10px] font-bold tracking-wide text-blue-400 uppercase">
+                  <div className="mt-3 rounded-lg border border-indigo-200 bg-[#EEF2FF] p-3">
+                    <div className="mb-1 text-[10px] font-semibold text-[#4F46E5]">
                       Pending Action Approval
                     </div>
-                    <p className="text-xs font-medium text-white">
+                    <p className="text-xs font-medium text-[#1C1917]">
                       {msg.actionProposal.summary}
                     </p>
 
@@ -280,7 +272,7 @@ export default function CopilotDrawer({ role = 'Recruiter', onActionExecuted }) 
                           onClick={() =>
                             handleApproveProposal(msg.id, msg.actionProposal)
                           }
-                          className="inline-flex items-center gap-1 rounded-md border border-blue-500 bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-md bg-[#4F46E5] px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
                         >
                           <Check className="h-3.5 w-3.5" />
                           {executingId === msg.id ? 'Applying...' : 'Approve'}
@@ -289,14 +281,14 @@ export default function CopilotDrawer({ role = 'Recruiter', onActionExecuted }) 
                           type="button"
                           disabled={executingId === msg.id}
                           onClick={() => handleCancelProposal(msg.id)}
-                          className="inline-flex items-center gap-1 rounded-md border border-blue-900 bg-black px-2.5 py-1 text-xs font-semibold text-slate-300 hover:border-blue-700 hover:text-white disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-md border border-[#E7E5E4] bg-white px-2.5 py-1 text-xs font-medium text-[#57534E] transition-colors hover:bg-stone-50 disabled:opacity-50"
                         >
                           <X className="h-3.5 w-3.5" />
                           Cancel
                         </button>
                       </div>
                     ) : (
-                      <div className="mt-2 text-[11px] font-semibold text-blue-300">
+                      <div className="mt-2 text-[11px] font-medium text-[#4F46E5]">
                         {msg.proposalStatus === 'approved'
                           ? 'Approved & executed'
                           : 'Action cancelled'}
@@ -310,8 +302,8 @@ export default function CopilotDrawer({ role = 'Recruiter', onActionExecuted }) 
         })}
 
         {sending && (
-          <div className="flex items-center gap-2 text-xs text-blue-400">
-            <Bot className="h-3.5 w-3.5 animate-pulse" />
+          <div className="flex items-center gap-2 text-xs text-[#4F46E5]">
+            <Bot className="h-3.5 w-3.5" />
             <span>Thinking...</span>
           </div>
         )}
@@ -322,7 +314,7 @@ export default function CopilotDrawer({ role = 'Recruiter', onActionExecuted }) 
       {/* Input Form */}
       <form
         onSubmit={handleSubmit}
-        className="border-t border-blue-950 bg-black p-3"
+        className="border-t border-[#E7E5E4] bg-white p-3"
       >
         <div className="flex items-center gap-2">
           <input
@@ -330,13 +322,13 @@ export default function CopilotDrawer({ role = 'Recruiter', onActionExecuted }) 
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask about candidates, policy, or updates..."
-            className="flex-1 rounded-lg border border-blue-950 bg-[#070b14] px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none"
+            className="flex-1 rounded-lg border border-[#E7E5E4] bg-[#FAF8F6] px-3 py-2 text-xs text-[#1C1917] placeholder-[#57534E] focus:border-[#4F46E5] focus:outline-none"
           />
           <button
             type="submit"
             disabled={sending || !input.trim()}
             aria-label="Send message"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-blue-600 bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#4F46E5] text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
           >
             <Send className="h-3.5 w-3.5" />
           </button>

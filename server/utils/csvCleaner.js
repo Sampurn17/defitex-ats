@@ -1,6 +1,6 @@
 import { parse } from 'csv-parse/sync';
 
-const VALID_STAGES = ['Applied', 'Screening', 'Interview', 'Offer', 'Rejected'];
+const VALID_STAGES = ['Applied', 'Screening', 'Interview', 'Offer'];
 
 const STAGE_RULES = [
   {
@@ -168,6 +168,13 @@ export const parseAndCleanCandidateCsv = (buffer) => {
     }
 
     const { stage, changed: stageChanged, fallback } = normalizeStage(rawStage);
+    if (stage === 'Rejected') {
+      skipped += 1;
+      cleaningLog.push(
+        `Row ${rowNum} (${email}): Skipped (rejected stage "${collapseSpaces(rawStage)}").`
+      );
+      return;
+    }
     if (stageChanged && rawStage) {
       rowNotes.push(
         fallback

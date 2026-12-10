@@ -7,7 +7,7 @@ import PolicyDoc from '../models/PolicyDoc.js';
 const router = express.Router();
 
 const getModelName = () => process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-const VALID_STAGES = ['Applied', 'Screening', 'Interview', 'Offer', 'Rejected'];
+const VALID_STAGES = ['Applied', 'Screening', 'Interview', 'Offer'];
 
 const ATS_TOOLS = [
   {
@@ -15,7 +15,7 @@ const ATS_TOOLS = [
       {
         name: 'update_candidate_stage',
         description:
-          'Propose moving a candidate to a new hiring stage (Applied, Screening, Interview, Offer, or Rejected).',
+          'Propose moving a candidate to a new active hiring stage (Applied, Screening, Interview, or Offer).',
         parameters: {
           type: Type.OBJECT,
           properties: {
@@ -56,6 +56,25 @@ const ATS_TOOLS = [
             },
           },
           required: ['candidateName', 'noticePeriodDays'],
+        },
+      },
+      {
+        name: 'reject_and_delete_candidate',
+        description:
+          'Propose rejecting and permanently deleting a candidate from the database.',
+        parameters: {
+          type: Type.OBJECT,
+          properties: {
+            candidateId: {
+              type: Type.STRING,
+              description: 'The MongoDB _id of the candidate from the live candidates list.',
+            },
+            candidateName: {
+              type: Type.STRING,
+              description: 'The full name of the candidate to reject and delete.',
+            },
+          },
+          required: ['candidateName'],
         },
       },
     ],
@@ -128,8 +147,6 @@ router.post('/', async (req, res) => {
       return res.status(500).json({ error: 'GEMINI_API_KEY is not configured on the server.' });
     }
 
-    const role = getUserRole(req);
-
     const [jobs, candidates, latestPolicy] = await Promise.all([
       Job.find().sort({ createdAt: -1 }).lean(),
       Candidate.find().populate('jobId', 'title department location status').sort({ createdAt: -1 }).lean(),
@@ -180,13 +197,6 @@ router.post('/', async (req, res) => {
 
     const functionCall = response.functionCalls?.[0];
     if (functionCall) {
-      if (role === 'viewer' || role !== 'recruiter') {
-        return res.status(403).json({
-          error: 'Forbidden: Only Recruiters can propose or perform write actions.',
-          blocked: true,
-        });
-      }
-
       const args = functionCall.args || {};
       const matchedCandidate = findCandidateFromArgs(candidates, args);
 
@@ -230,6 +240,20 @@ router.post('/', async (req, res) => {
           },
         });
       }
+
+      if (functionCall.name === 'reject_and_delete_candidate') {
+        const summary = `Reject and permanently delete ${matchedCandidate.name} from the database`;
+        return res.json({
+          reply: `I've prepared a pending action: ${summary}. Please approve to permanently remove this candidate.`,
+          model: modelName,
+          actionProposal: {
+            type: 'reject_and_delete_candidate',
+            candidateId: String(matchedCandidate._id),
+            candidateName: matchedCandidate.name,
+            summary,
+          },
+        });
+      }
     }
 
     res.json({
@@ -242,20 +266,25 @@ router.post('/', async (req, res) => {
   }
 });
 
-// POST /api/chat/execute-action - Execute an approved actionProposal (Recruiter only)
+// POST /api/chat/execute-action - Execute an approved actionProposal
 router.post('/execute-action', async (req, res) => {
   try {
-    const role = getUserRole(req);
-    if (role !== 'recruiter') {
-      return res.status(403).json({
-        error: 'Forbidden: Only Recruiters can execute candidate updates.',
-      });
-    }
-
     const { type, candidateId, newStage, noticePeriodDays } = req.body || {};
 
     if (!type || !candidateId) {
       return res.status(400).json({ error: 'Action type and candidateId are required.' });
+    }
+
+    if (type === 'reject_and_delete_candidate') {
+      const deleted = await Candidate.findByIdAndDelete(candidateId);
+      if (!deleted) {
+        return res.status(404).json({ error: 'Candidate not found.' });
+      }
+      return res.json({
+        success: true,
+        message: `Rejected and deleted ${deleted.name}.`,
+        deletedId: String(deleted._id),
+      });
     }
 
     let updateFields;

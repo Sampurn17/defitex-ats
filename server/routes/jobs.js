@@ -1,6 +1,5 @@
 import express from 'express';
 import Job from '../models/Job.js';
-import { blockViewerWrites } from '../middleware/roleGuard.js';
 
 const router = express.Router();
 
@@ -20,7 +19,7 @@ router.get('/', async (req, res) => {
 });
 
 // POST /api/jobs - Create a new job
-router.post('/', blockViewerWrites, async (req, res) => {
+router.post('/', async (req, res) => {
   try {
     const { title, department, location, status } = req.body;
     const job = await Job.create({ title, department, location, status });
@@ -61,7 +60,7 @@ const updateJob = async (req, res) => {
   }
 };
 
-router.put('/:id', blockViewerWrites, updateJob);
-router.patch('/:id', blockViewerWrites, updateJob);
+router.put('/:id', updateJob);
+router.patch('/:id', updateJob);
 
 export default router;

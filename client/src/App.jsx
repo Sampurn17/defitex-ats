@@ -1,21 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import apiClient, { getUserRole, setUserRole } from './api/client';
+import { Search, X } from 'lucide-react';
+import apiClient from './api/client';
 import Navbar from './components/Navbar';
-import JobTabs from './components/JobTabs';
-import PipelineBoard from './components/PipelineBoard';
-import AddJobModal from './components/modals/AddJobModal';
-import AddCandidateModal from './components/modals/AddCandidateModal';
+import CandidateList from './components/CandidateList';
 import ImportCsvModal from './components/modals/ImportCsvModal';
 import PolicyDocModal from './components/modals/PolicyDocModal';
 import EditCandidateModal from './components/modals/EditCandidateModal';
-import EditJobModal from './components/modals/EditJobModal';
 import CopilotDrawer from './components/CopilotDrawer';
 
 export default function App() {
-  const [role, setRole] = useState(() => getUserRole());
-  const [jobs, setJobs] = useState([]);
   const [candidates, setCandidates] = useState([]);
-  const [selectedJobId, setSelectedJobId] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -23,33 +17,28 @@ export default function App() {
 
   const [activeModal, setActiveModal] = useState(null);
   const [selectedCandidate, setSelectedCandidate] = useState(null);
-  const [editingJob, setEditingJob] = useState(null);
 
   const refreshCandidates = useCallback(async () => {
     try {
-      const [jobsRes, candidatesRes] = await Promise.all([
-        apiClient.get('/jobs'),
-        apiClient.get('/candidates'),
-      ]);
-      setJobs(jobsRes.data);
-      setCandidates(candidatesRes.data);
+      const { data } = await apiClient.get('/candidates');
+      setCandidates(data);
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to refresh pipeline.');
+      setError(err.response?.data?.error || 'Failed to refresh candidates.');
     }
   }, []);
 
   useEffect(() => {
     let active = true;
-    Promise.all([apiClient.get('/jobs'), apiClient.get('/candidates')])
-      .then(([jobsRes, candidatesRes]) => {
+    apiClient
+      .get('/candidates')
+      .then(({ data }) => {
         if (!active) return;
-        setJobs(jobsRes.data);
-        setCandidates(candidatesRes.data);
+        setCandidates(data);
         setError('');
       })
       .catch((err) => {
         if (!active) return;
-        setError(err.response?.data?.error || 'Failed to load pipeline data.');
+        setError(err.response?.data?.error || 'Failed to load candidates.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -59,11 +48,6 @@ export default function App() {
       active = false;
     };
   }, []);
-
-  const handleRoleChange = (nextRole) => {
-    const updated = setUserRole(nextRole);
-    setRole(updated);
-  };
 
   const handleStageChange = async (candidateId, newStage) => {
     setMovingCandidateId(candidateId);
@@ -85,118 +69,104 @@ export default function App() {
     }
   };
 
-  const jobCounts = useMemo(() => {
-    const counts = {};
-    for (const candidate of candidates) {
-      const jId = candidate.jobId?._id || candidate.jobId;
-      if (jId) {
-        counts[jId] = (counts[jId] || 0) + 1;
-      }
+  const handleRejectDelete = async (candidateId) => {
+    setError('');
+    try {
+      await apiClient.delete(`/candidates/${candidateId}`);
+      setCandidates((prev) => prev.filter((c) => c._id !== candidateId));
+    } catch (err) {
+      setError(err.response?.data?.error || 'Failed to delete candidate.');
     }
-    return counts;
-  }, [candidates]);
+  };
 
   const filteredCandidates = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    if (!q) return candidates;
     return candidates.filter((c) => {
-      const cJobId = c.jobId?._id || c.jobId;
-      if (selectedJobId !== 'all' && cJobId !== selectedJobId) {
-        return false;
-      }
-      if (!q) return true;
-
       const nameMatch = c.name?.toLowerCase().includes(q);
       const emailMatch = c.email?.toLowerCase().includes(q);
       const roleMatch = c.jobId?.title?.toLowerCase().includes(q);
       const skillsMatch = c.skills?.some((s) => s.toLowerCase().includes(q));
       return nameMatch || emailMatch || roleMatch || skillsMatch;
     });
-  }, [candidates, selectedJobId, searchQuery]);
+  }, [candidates, searchQuery]);
 
   return (
-    <div className="min-h-screen bg-black text-slate-100">
+    <div className="min-h-screen bg-[#FAF8F6] text-[#1C1917]">
       <Navbar
-        role={role}
-        onRoleChange={handleRoleChange}
-        onNewJob={() => setActiveModal('job')}
-        onAddCandidate={() => setActiveModal('candidate')}
         onImportCsv={() => setActiveModal('csv')}
         onPolicyDoc={() => setActiveModal('policy')}
       />
 
-      <div className="flex flex-col lg:flex-row">
-        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6">
-          {error && (
-            <div className="mb-4 rounded-lg border border-blue-800 bg-[#0c1322] px-4 py-3 text-xs font-medium text-blue-200">
-              {error}
-            </div>
-          )}
+      <main className="mx-auto max-w-6xl px-6 py-8">
+        {error && (
+          <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
+            {error}
+          </div>
+        )}
 
-          <JobTabs
-            jobs={jobs}
-            selectedJobId={selectedJobId}
-            onSelectJob={setSelectedJobId}
-            onEditJob={setEditingJob}
-            role={role}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            totalCount={candidates.length}
-            jobCounts={jobCounts}
-          />
+        {/* Header + Search */}
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-lg font-semibold text-[#1C1917]">Candidates</h2>
+            <p className="text-xs text-[#57534E]">
+              Showing {filteredCandidates.length} of {candidates.length} candidates
+            </p>
+          </div>
 
-          {loading ? (
-            <div className="rounded-xl border border-blue-950 bg-[#070b14] p-10 text-center text-sm text-slate-400">
-              Loading pipeline...
-            </div>
-          ) : (
-            <PipelineBoard
-              candidates={filteredCandidates}
-              role={role}
-              onStageChange={handleStageChange}
-              onSelectCandidate={setSelectedCandidate}
-              movingCandidateId={movingCandidateId}
+          <div className="relative w-full sm:w-72">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#57534E]" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search name, skills, or role..."
+              className="w-full rounded-xl border border-[#E7E5E4] bg-white py-2 pr-8 pl-9 text-xs text-[#1C1917] placeholder-[#57534E] shadow-xs focus:border-[#4F46E5] focus:outline-none"
             />
-          )}
-        </main>
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 text-[#57534E] hover:text-[#1C1917]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
 
-        <CopilotDrawer role={role} onActionExecuted={refreshCandidates} />
-      </div>
+        {loading ? (
+          <div className="rounded-xl border border-[#E7E5E4] bg-white p-10 text-center text-sm text-[#57534E] shadow-xs">
+            Loading candidates...
+          </div>
+        ) : (
+          <CandidateList
+            candidates={filteredCandidates}
+            onStageChange={handleStageChange}
+            onRejectDelete={handleRejectDelete}
+            onSelectCandidate={setSelectedCandidate}
+            movingCandidateId={movingCandidateId}
+          />
+        )}
+      </main>
 
-      <AddJobModal
-        isOpen={activeModal === 'job'}
-        onClose={() => setActiveModal(null)}
-        onCreated={(newJob) => setJobs((prev) => [newJob, ...prev])}
-      />
-
-      <AddCandidateModal
-        isOpen={activeModal === 'candidate'}
-        jobs={jobs}
-        onClose={() => setActiveModal(null)}
-        onCreated={(newCandidate) =>
-          setCandidates((prev) => [newCandidate, ...prev])
-        }
-      />
+      <CopilotDrawer onActionExecuted={refreshCandidates} />
 
       <ImportCsvModal
         isOpen={activeModal === 'csv'}
-        jobs={jobs}
         onClose={() => setActiveModal(null)}
         onImported={refreshCandidates}
       />
 
       {activeModal === 'policy' && (
-        <PolicyDocModal
-          role={role}
-          onClose={() => setActiveModal(null)}
-        />
+        <PolicyDocModal onClose={() => setActiveModal(null)} />
       )}
 
       {selectedCandidate && (
         <EditCandidateModal
           key={selectedCandidate._id}
           candidate={selectedCandidate}
-          jobs={jobs}
-          role={role}
           onClose={() => setSelectedCandidate(null)}
           onUpdated={(updated) =>
             setCandidates((prev) =>
@@ -205,19 +175,6 @@ export default function App() {
           }
           onDeleted={(deletedId) =>
             setCandidates((prev) => prev.filter((c) => c._id !== deletedId))
-          }
-        />
-      )}
-
-      {editingJob && (
-        <EditJobModal
-          key={editingJob._id}
-          job={editingJob}
-          onClose={() => setEditingJob(null)}
-          onUpdated={(updatedJob) =>
-            setJobs((prev) =>
-              prev.map((j) => (j._id === updatedJob._id ? updatedJob : j))
-            )
           }
         />
       )}

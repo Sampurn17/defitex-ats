@@ -24,7 +24,7 @@ const candidateSchema = new mongoose.Schema(
     },
     stage: {
       type: String,
-      enum: ['Applied', 'Screening', 'Interview', 'Offer', 'Rejected'],
+      enum: ['Applied', 'Screening', 'Interview', 'Offer'],
       default: 'Applied',
     },
     noticePeriodDays: {
