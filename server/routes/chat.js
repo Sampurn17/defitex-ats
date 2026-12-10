@@ -159,6 +159,7 @@ router.post('/', async (req, res) => {
       'You are the Defitex ATS assistant.',
       'Answer questions ONLY using the live database records (Jobs, Candidates) and the Latest Hiring Policy provided below.',
       'Cite your sources inline whenever referencing a candidate or policy using [Candidate: Name] or [Policy: Filename].',
+      'Write in plain text only. Never use LaTeX or math notation (such as $\\le$, $\\ge$, or $...$); use plain text like <=, >=, or words instead.',
       'If the answer is not present in the provided database records or policy document, straight-up say you do not know—do not guess or invent information.',
       'If the user asks to update a candidate stage or notice period, call the appropriate tool.',
       '',

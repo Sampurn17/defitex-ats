@@ -12,8 +12,16 @@ import apiClient from '../api/client';
 
 const CITATION_REGEX = /(\[(?:Candidate|Policy):\s*[^\]]+\])/g;
 
+const cleanReplyText = (text) =>
+  String(text || '')
+    .replace(/\$\\le\$/g, '<=')
+    .replace(/\$\\ge\$/g, '>=')
+    .replace(/\\le\b/g, '<=')
+    .replace(/\\ge\b/g, '>=')
+    .replace(/\$([^$\n]{1,30})\$/g, '$1');
+
 function MessageWithCitations({ text }) {
-  const parts = String(text || '').split(CITATION_REGEX);
+  const parts = cleanReplyText(text).split(CITATION_REGEX);
 
   return (
     <div className="whitespace-pre-wrap text-xs leading-relaxed text-[#1C1917]">
